@@ -52,6 +52,8 @@ final class DomAssertionsTest extends TestCase
         yield 'element name' => ['<b>x</b>', '<strong>x</strong>'];
         yield 'nesting' => ['<p><b>x</b> y</p>', '<p><b>x y</b></p>'];
         yield 'comment' => ['<!-- a --><p>x</p>', '<!-- b --><p>x</p>'];
+        yield 'processing instruction data' => ['<?pi a?><p>x</p>', '<?pi b?><p>x</p>'];
+        yield 'processing instruction target' => ['<?pi a?><p>x</p>', '<?php a?><p>x</p>'];
         yield 'template content' => ['<template><p>a</p></template>', '<template><p>b</p></template>'];
         yield 'multibyte text' => ['<p>Zażółć</p>', '<p>Zazolc</p>'];
         yield 'added document wrapper' => ['<p>x</p>', '<html><head></head><body><p>x</p></body></html>'];
@@ -143,6 +145,7 @@ final class DomAssertionsTest extends TestCase
         yield 'changed link' => ['<a href="/x">a</a>', '<a href="/y">a</a>', true];
         yield 'changed class' => ['<p class="a">x</p>', '<p class="b">x</p>', true];
         yield 'changed comment' => ['<p>x<!-- a --></p>', '<p>x<!-- b --></p>', true];
+        yield 'changed processing instruction' => ['<p>x<?pi a?></p>', '<p>x<?pi b?></p>', true];
         yield 'fragment gained a body' => ['<p>x</p>', '<body><p>x</p></body>', true];
         yield 'changed document language' => ['<html lang="pl"><body><p>x</p></body></html>', '<html lang="en"><body><p>x</p></body></html>', false];
     }
