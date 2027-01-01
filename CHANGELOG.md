@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.3] - 2027-01-01
+
+Two bug fixes: faster validation of answers with many problems, and processing instructions on PHP 8.7. The public API
+is unchanged.
+
 ### Fixed
 - Validating an answer with many distinct problems (unknown tags, raw markup) takes linear instead of quadratic time:
   50,000 problems took about 6 s (#114).
@@ -237,7 +242,8 @@ The pipeline without any model. Not tagged.
 - Golden fixture harness and seed corpus (#9); project skeleton, architecture documentation and
   [ADR-0001](docs/adr/0001-record-architecture-decisions.md)–[ADR-0010](docs/adr/0010-public-api-of-core-0-1.md) (#1). Lenient decoding of model output is described in [ADR-0009](docs/adr/0009-lenient-decoding-of-model-output.md).
 
-[Unreleased]: https://github.com/mtubis/html-translator/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/mtubis/html-translator/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/mtubis/html-translator/releases/tag/v1.0.3
 [1.0.2]: https://github.com/mtubis/html-translator/releases/tag/v1.0.2
 [1.0.1]: https://github.com/mtubis/html-translator/releases/tag/v1.0.1
 [1.0.0]: https://github.com/mtubis/html-translator/releases/tag/v1.0.0
