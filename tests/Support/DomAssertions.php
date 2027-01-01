@@ -9,6 +9,7 @@ use Dom\DocumentType;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Dom\Node;
+use Dom\ProcessingInstruction;
 use Dom\Text;
 use HtmlTranslator\Html\SkipRules;
 use HtmlTranslator\Html\TranslatableAttributes;
@@ -18,7 +19,8 @@ use HtmlTranslator\Html\TranslatableAttributes;
  *
  * Both sides are parsed with Dom\HTMLDocument directly (never through HtmlLoader), so the loader
  * is not used to verify itself. The dump keeps element names, attributes (sorted by name), text
- * (exact, whitespace included), comments and doctype; anything that changes there is a difference.
+ * (exact, whitespace included), comments, processing instructions and doctype; anything that changes
+ * there is a difference.
  */
 trait DomAssertions
 {
@@ -166,6 +168,10 @@ trait DomAssertions
 
         if ($node instanceof Comment) {
             return $indent . '#comment ' . self::quote($node->data);
+        }
+
+        if ($node instanceof ProcessingInstruction) {
+            return \sprintf('%s#processing-instruction %s %s', $indent, $node->target, self::quote($node->data));
         }
 
         if ($node instanceof Element) {
