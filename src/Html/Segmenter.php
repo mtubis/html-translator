@@ -7,6 +7,7 @@ namespace HtmlTranslator\Html;
 use Dom\Comment;
 use Dom\Element;
 use Dom\Node;
+use Dom\ProcessingInstruction;
 use Dom\Text;
 use HtmlTranslator\Domain\UnitKind;
 use HtmlTranslator\Domain\UnitText;
@@ -23,7 +24,8 @@ use WeakMap;
  * innermost text-bearing level. Details:
  * - Unknown and custom elements are inline, as in browsers; an inline element that contains a block
  *   acts as a container.
- * - Whitespace-only text and comments at the edges of a run stay in the DOM and out of the unit.
+ * - Whitespace-only text, comments and processing instructions at the edges of a run stay in the DOM and out of
+ *   the unit.
  * - A run that is a single inline element with content is unwrapped (`<li><a>Link</a></li>` → "Link");
  *   the element is then a container, so translate="yes" inside a lone translate="no" element is honoured.
  * - The tree is walked top-down: element rules prune content and subtrees (the element's own attributes still
@@ -248,6 +250,7 @@ final readonly class Segmenter
     private function isIgnorableEdge(Node $node): bool
     {
         return $node instanceof Comment
+            || $node instanceof ProcessingInstruction
             || ($node instanceof Text && \strlen($node->data) === strspn($node->data, self::HTML_WHITESPACE));
     }
 

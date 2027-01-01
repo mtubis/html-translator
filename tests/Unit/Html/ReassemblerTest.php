@@ -29,6 +29,7 @@ use HtmlTranslator\Html\Segmenter;
 use HtmlTranslator\Html\SkipRules;
 use HtmlTranslator\Html\TranslatableAttributes;
 use HtmlTranslator\Tests\Support\DomAssertions;
+use HtmlTranslator\Tests\Support\ProcessingInstructions;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -60,6 +61,7 @@ use PHPUnit\Framework\TestCase;
 final class ReassemblerTest extends TestCase
 {
     use DomAssertions;
+    use ProcessingInstructions;
 
     private const string FIXTURES = __DIR__ . '/../../Fixtures/roundtrip';
 
@@ -510,9 +512,34 @@ final class ReassemblerTest extends TestCase
         self::assertSame($before, $segmented->document()->serialize());
     }
 
+    /**
+     * @return iterable<string, array{string, string, string}> source HTML, translation of its only unit, expected HTML
+     */
+    public static function processingInstructions(): iterable
+    {
+        yield 'inside a sentence' => ['<p>Hello <?php echo 1; ?> world</p>', 'Witaj <x1/> świecie', '<p>Witaj <?php echo 1; ?> świecie</p>'];
+        yield 'moved by the translation' => ['<p>Hello <?pi a?> world</p>', '<x1/> Witaj świecie', '<p><?pi a?> Witaj świecie</p>'];
+        yield 'inside an element' => ['<p>Hi <b>big <?pi a?>deal</b></p>', 'Oto <g1>wielka <x2/>sprawa</g1>', '<p>Oto <b>wielka <?pi a?>sprawa</b></p>'];
+        yield 'at the edges' => ['<p><?pi a?>Hello<?pi b?></p>', 'Witaj', '<p><?pi a?>Witaj<?pi b?></p>'];
+    }
+
+    #[Test]
+    #[DataProvider('processingInstructions')]
+    public function it_keeps_processing_instructions(string $html, string $translation, string $expected): void
+    {
+        $expectedDocument = new HtmlLoader()->load($expected);
+        // Both sides are serialized, because the closing delimiter differs between PHP 8.7 and earlier versions.
+        self::parseProcessingInstructions($expectedDocument->htmlDocument());
+
+        self::assertSame($expectedDocument->serialize(), $this->translate($html, ['u1' => $translation]));
+    }
+
     private function segment(string $html): SegmentedDocument
     {
-        return new Segmenter()->segment(new HtmlLoader()->load($html), SkipRules::defaults(), TranslatableAttributes::defaults());
+        $document = new HtmlLoader()->load($html);
+        self::parseProcessingInstructions($document->htmlDocument());
+
+        return new Segmenter()->segment($document, SkipRules::defaults(), TranslatableAttributes::defaults());
     }
 
     /**

@@ -7,6 +7,7 @@ namespace HtmlTranslator\Tests\Unit\Html;
 use Dom\Comment;
 use Dom\Element;
 use Dom\Node;
+use Dom\ProcessingInstruction;
 use Dom\Text;
 use HtmlTranslator\Domain\InlineTag;
 use HtmlTranslator\Domain\TranslationUnit;
@@ -26,6 +27,7 @@ use HtmlTranslator\Html\SegmentedDocument;
 use HtmlTranslator\Html\Segmenter;
 use HtmlTranslator\Html\SkipRules;
 use HtmlTranslator\Html\TranslatableAttributes;
+use HtmlTranslator\Tests\Support\ProcessingInstructions;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -52,6 +54,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(ArrayArgument::class)]
 final class SegmenterTest extends TestCase
 {
+    use ProcessingInstructions;
+
     /**
      * @return iterable<string, array{string, list<array{string, string, string}>}>
      */
@@ -493,6 +497,27 @@ final class SegmenterTest extends TestCase
     }
 
     #[Test]
+    public function its_run_anchor_leaves_processing_instructions_at_the_edges_out(): void
+    {
+        $segmented = $this->segment('<p><?pi a?>Text<?pi b?></p>');
+        self::assertSame([['u1', 'Block', 'Text']], $this->triples($segmented));
+
+        $anchor = $segmented->anchorFor(UnitId::fromString('u1'));
+        self::assertInstanceOf(RunAnchor::class, $anchor);
+        self::assertCount(1, $anchor->nodes);
+
+        $text = $anchor->nodes[0];
+        self::assertInstanceOf(ProcessingInstruction::class, $text->previousSibling);
+        self::assertInstanceOf(ProcessingInstruction::class, $text->nextSibling);
+    }
+
+    #[Test]
+    public function it_visits_a_lone_element_next_to_a_processing_instruction_as_a_container(): void
+    {
+        self::assertSame([['u1', 'Block', 'Link']], $this->triples($this->segment('<div><?pi a?><a href="/x">Link</a></div>')));
+    }
+
+    #[Test]
     public function its_run_anchor_points_inside_an_unwrapped_wrapper(): void
     {
         $anchor = $this->segment('<ul><li><a href="/x">Link</a></li></ul>')->anchorFor(UnitId::fromString('u1'));
@@ -679,8 +704,11 @@ final class SegmenterTest extends TestCase
 
     private function segment(string $html, ?SkipRules $rules = null, ?TranslatableAttributes $attributes = null): SegmentedDocument
     {
+        $document = new HtmlLoader()->load($html);
+        self::parseProcessingInstructions($document->htmlDocument());
+
         return new Segmenter()->segment(
-            new HtmlLoader()->load($html),
+            $document,
             $rules ?? SkipRules::defaults(),
             $attributes ?? TranslatableAttributes::defaults(),
         );

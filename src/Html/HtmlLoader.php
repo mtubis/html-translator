@@ -97,9 +97,9 @@ final class HtmlLoader
     }
 
     /**
-     * Skips whitespace, comments and processing instructions / XML declarations (which the parser
-     * turns into comments) in one linear pass and returns the offset of what opens the content; null when an
-     * unterminated comment swallows the rest, so no markup can follow.
+     * Skips whitespace, comments and processing instructions / XML declarations (comments for the parser; since
+     * PHP 8.7 processing instructions are nodes of their own) in one linear pass and returns the offset of what opens
+     * the content; null when an unterminated comment swallows the rest, so no markup can follow.
      * Every regex here is anchored and bounded: a lazy "<!--.*?-->" hits pcre.backtrack_limit on long comments.
      */
     private function contentStart(string $html): ?int
