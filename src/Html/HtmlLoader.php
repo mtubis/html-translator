@@ -99,7 +99,7 @@ final class HtmlLoader
     /**
      * Skips whitespace, comments and processing instructions / XML declarations (comments for the parser; since
      * PHP 8.7 processing instructions are nodes of their own) in one linear pass and returns the offset of what opens
-     * the content; null when an unterminated comment swallows the rest, so no markup can follow.
+     * the content; null when an unterminated one swallows the rest, so no markup can follow.
      * Every regex here is anchored and bounded: a lazy "<!--.*?-->" hits pcre.backtrack_limit on long comments.
      */
     private function contentStart(string $html): ?int
@@ -118,7 +118,7 @@ final class HtmlLoader
             // Searching right after "<!" lets the abrupt comments "<!-->" and "<!--->" end where the parser ends them.
             $end = strpos($html, $closing, $offset + 2);
             if (false === $end) {
-                // Unterminated: everything that follows is comment text.
+                // Unterminated: no markup can follow.
                 return null;
             }
 
@@ -129,8 +129,8 @@ final class HtmlLoader
     }
 
     /**
-     * Whether a fragment parsed in a <table> is nothing but its implied <colgroup> (plus whitespace and comments), so
-     * parsing it in a <colgroup> keeps everything.
+     * Whether a fragment parsed in a <table> is nothing but its implied <colgroup> (plus whitespace, comments and
+     * processing instructions), so parsing it in a <colgroup> keeps everything.
      */
     private function holdsOnlyColumns(Element $table): bool
     {
