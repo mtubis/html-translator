@@ -7,6 +7,7 @@ namespace HtmlTranslator\Html;
 use Dom\Comment;
 use Dom\Element;
 use Dom\Node;
+use Dom\ProcessingInstruction;
 use Dom\Text;
 use HtmlTranslator\Domain\InlineTag;
 use HtmlTranslator\Domain\InlineTagKind;
@@ -16,7 +17,7 @@ use HtmlTranslator\Domain\UnitText;
  * Encodes a run of inline nodes as unit text with numbered pseudo-tags (ADR-0003, ADR-0008).
  *
  * - element with content → <gN>…</gN>; void element → <xN/>
- * - skipped element (element rule or translate state "no") and comment → opaque <xN/>; nothing inside is sent,
+ * - skipped element (element rule or translate state "no"), comment and processing instruction → opaque <xN/>; nothing inside is sent,
  *   even a descendant with translate="yes" (splitting the sentence around it would be worse); an element-rule
  *   element still offers its own attributes for attribute units, a translate="no" element does not
  * - text → escaped &, <, >
@@ -60,7 +61,7 @@ final readonly class InlineEncoder
      */
     private function encodeNode(Node $node, SkipRules $rules, string &$text, string &$plain, array &$inlineTags, array &$tagNodes, array &$attributeCandidates): void
     {
-        if (!$node instanceof Element && !$node instanceof Comment) {
+        if (!$node instanceof Element && !$node instanceof Comment && !$node instanceof ProcessingInstruction) {
             if ($node instanceof Text) {
                 $text .= UnitText::escape($node->data);
                 $plain .= $node->data;
@@ -72,7 +73,7 @@ final readonly class InlineEncoder
         $number = \count($inlineTags) + 1;
         $tagNodes[$number] = $node;
 
-        if ($node instanceof Comment) {
+        if ($node instanceof Comment || $node instanceof ProcessingInstruction) {
             $this->appendOpaque($number, $text, $inlineTags);
 
             return;

@@ -147,8 +147,9 @@ final class HtmlLoaderTest extends TestCase
         self::assertSame($context, $loaded->root()->localName);
         self::assertTrue($loaded->root()->isConnected);
         self::assertSame(
-            str_replace(['<TR>', '</TR>', '<TD>', '</TD>', '<?pi x?>'], ['<tr>', '</tr>', '<td>', '</td>', '<!--?pi x?-->'], $html),
-            $loaded->serialize(),
+            str_replace(['<TR>', '</TR>', '<TD>', '</TD>'], ['<tr>', '</tr>', '<td>', '</td>'], $html),
+            // PHP before 8.7 parses a processing instruction as a comment (#115).
+            str_replace('<!--?pi x?-->', '<?pi x?>', $loaded->serialize()),
         );
     }
 

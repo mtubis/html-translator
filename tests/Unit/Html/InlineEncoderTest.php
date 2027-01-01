@@ -12,6 +12,7 @@ use HtmlTranslator\Domain\UnitText;
 use HtmlTranslator\Html\EncodedRun;
 use HtmlTranslator\Html\InlineEncoder;
 use HtmlTranslator\Html\SkipRules;
+use HtmlTranslator\Tests\Support\ProcessingInstructions;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(SkipRules::class)]
 final class InlineEncoderTest extends TestCase
 {
+    use ProcessingInstructions;
+
     /**
      * @return iterable<string, array{string, string, list<array{int, string}>}>
      */
@@ -38,6 +41,8 @@ final class InlineEncoderTest extends TestCase
         yield 'skipped element is opaque' => ['Run <code>x <b>y</b></code> now', 'Run <x1/> now', [[1, 'Opaque']]];
         yield 'translate=no is opaque' => ['A <span translate="no">B <i>C</i></span> D', 'A <x1/> D', [[1, 'Opaque']]];
         yield 'comment is opaque' => ['a <!-- c --> b', 'a <x1/> b', [[1, 'Opaque']]];
+        yield 'processing instruction is opaque' => ['a <?php echo 1; ?> b', 'a <x1/> b', [[1, 'Opaque']]];
+        yield 'processing instruction inside a tag' => ['<b>a<?pi x?></b>', '<g1>a<x2/></g1>', [[1, 'Paired'], [2, 'Opaque']]];
         yield 'numbering continues after opaque' => ['<b>a</b><code>b</code><br><i>c</i>', '<g1>a</g1><x2/><x3/><g4>c</g4>', [[1, 'Paired'], [2, 'Opaque'], [3, 'Void'], [4, 'Paired']]];
         yield 'text is escaped' => ['a &lt; b &amp; c &gt; d', 'a &lt; b &amp; c &gt; d', []];
         yield 'escaped inside tags' => ['<b>&lt;g1&gt;</b>', '<g1>&lt;g1&gt;</g1>', [[1, 'Paired']]];
@@ -66,6 +71,7 @@ final class InlineEncoderTest extends TestCase
         yield 'text inside a tag only' => ['<b>b</b>', true];
         yield 'whitespace and void' => [" <br>\n", false];
         yield 'only opaque content' => ['<code>c</code> <span translate="no">n</span>', false];
+        yield 'only a processing instruction' => ['<?pi x?>', false];
         yield 'no-break space' => ['&nbsp;', false];
         yield 'text before trailing whitespace' => ['a<br> ', true];
     }
@@ -89,11 +95,11 @@ final class InlineEncoderTest extends TestCase
     #[Test]
     public function it_maps_numbers_to_the_encoded_nodes(): void
     {
-        $encoded = new InlineEncoder()->encode($this->nodesOf('<a href="/x"><b>x</b></a><br><code>c</code><!-- n -->'), SkipRules::defaults());
+        $encoded = new InlineEncoder()->encode($this->nodesOf('<a href="/x"><b>x</b></a><br><code>c</code><!-- n --><?pi x?>'), SkipRules::defaults());
 
-        self::assertSame([1, 2, 3, 4, 5], array_keys($encoded->tagNodes));
+        self::assertSame([1, 2, 3, 4, 5, 6], array_keys($encoded->tagNodes));
         self::assertSame(
-            ['a', 'b', 'br', 'code', '#comment'],
+            ['a', 'b', 'br', 'code', '#comment', 'pi'],
             array_map(static fn(Node $node): string => strtolower($node->nodeName), array_values($encoded->tagNodes)),
         );
     }
@@ -124,6 +130,7 @@ final class InlineEncoderTest extends TestCase
     private function nodesOf(string $html): array
     {
         $document = HTMLDocument::createFromString('<!DOCTYPE html><body><p>' . $html . '</p></body>', \LIBXML_NOERROR, 'UTF-8');
+        self::parseProcessingInstructions($document);
         $paragraph = $document->querySelector('p') ?? self::fail('No paragraph.');
 
         return array_values(iterator_to_array($paragraph->childNodes));

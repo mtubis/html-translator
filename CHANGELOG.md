@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 - Validating an answer with many distinct problems (unknown tags, raw markup) takes linear instead of quadratic time:
   50,000 problems took about 6 s (#114).
+- PHP 8.7: processing instructions (`<?target data?>`) in or next to translated text are kept. PHP 8.7 no longer parses
+  them as comments, so they were dropped from the translated document (#115).
 
 ## [1.0.2] - 2027-01-01
 
