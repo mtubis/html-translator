@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Validating an answer with many distinct problems (unknown tags, raw markup) takes linear instead of quadratic time:
+  50,000 problems took about 6 s (#114).
+
 ## [1.0.2] - 2027-01-01
 
 Security updates of the development dependencies; the code, the runtime dependencies and the public API are unchanged.

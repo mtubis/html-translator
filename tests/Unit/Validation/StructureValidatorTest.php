@@ -357,6 +357,42 @@ final class StructureValidatorTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{UnitKind, string, string, string}> unit kind, format of one problem, first and last message
+     */
+    public static function manyProblems(): iterable
+    {
+        $unknownTag = 'Remove <x%1$d/>: there is no tag %1$d in the source text.';
+        $rawMarkup = 'Remove the markup "<b%d>": use only the tags from the source text, and write a literal "<" as &lt;.';
+
+        yield 'unknown tags' => [UnitKind::Block, '<x%d/>', \sprintf($unknownTag, 1), \sprintf($unknownTag, 50_000)];
+        yield 'raw markup' => [UnitKind::Block, '<b%d>', \sprintf($rawMarkup, 1), \sprintf($rawMarkup, 50_000)];
+        yield 'raw markup in plain text' => [UnitKind::Attribute, '<b%d>', \sprintf($rawMarkup, 1), \sprintf($rawMarkup, 50_000)];
+    }
+
+    /**
+     * Copying the list of violations for every new one made validation quadratic (#114).
+     */
+    #[Test]
+    #[DataProvider('manyProblems')]
+    public function it_validates_answers_with_many_problems_in_linear_time(UnitKind $kind, string $problem, string $first, string $last): void
+    {
+        $source = TranslationUnit::fromText(UnitId::fromString('u1'), $kind, 'Hello');
+        $answer = 'Witaj';
+        for ($number = 1; $number <= 50_000; ++$number) {
+            $answer .= \sprintf($problem, $number);
+        }
+
+        $start = hrtime(true);
+        $violations = new StructureValidator()->validate($source, $answer)->violations();
+        $elapsedMs = (hrtime(true) - $start) / 1_000_000;
+
+        self::assertCount(50_000, $violations);
+        self::assertSame($first, $violations[0]->message);
+        self::assertSame($last, $violations[array_key_last($violations)]->message);
+        self::assertLessThan(1000, $elapsedMs, 'Validation must stay linear.');
+    }
+
+    /**
      * The tags of SOURCE: 1–3 paired, 4 void, 5 opaque; no tags for any other text.
      */
     private function block(string $text): TranslationUnit
