@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- CI runs the tests on PHP 8.6.
+
 ## [1.0.3] - 2027-01-01
 
 Two bug fixes: faster validation of answers with many problems, and processing instructions on PHP 8.7. The public API
