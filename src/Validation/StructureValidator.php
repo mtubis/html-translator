@@ -61,7 +61,7 @@ final readonly class StructureValidator
 
         foreach ($tokens as $token) {
             if (UnitTextTokenKind::RawMarkup === $token->kind) {
-                $violations = $this->rawMarkupOnce($violations, $markup, $token);
+                $this->rawMarkupOnce($violations, $markup, $token);
             } elseif (UnitTextTokenKind::Text !== $token->kind && !$tagReported) {
                 $violations[] = new Violation(ViolationType::TagsInPlainText, 'Remove all tags such as <g1>, </g1> and <x1/>: this text is plain text.');
                 $tagReported = true;
@@ -92,7 +92,7 @@ final readonly class StructureValidator
 
         foreach ($tokens as $token) {
             if (UnitTextTokenKind::RawMarkup === $token->kind) {
-                $violations = $this->rawMarkupOnce($violations, $markup, $token);
+                $this->rawMarkupOnce($violations, $markup, $token);
 
                 continue;
             }
@@ -104,7 +104,7 @@ final readonly class StructureValidator
 
             $expectedKind = $expected[$number] ?? null;
             if (null === $expectedKind) {
-                $violations = $this->reportOnce($violations, $reported, ViolationType::UnknownTag, $number, \sprintf('Remove %s: there is no tag %d in the source text.', $this->spelling($token), $number));
+                $this->reportOnce($violations, $reported, ViolationType::UnknownTag, $number, \sprintf('Remove %s: there is no tag %d in the source text.', $this->spelling($token), $number));
 
                 continue;
             }
@@ -113,7 +113,7 @@ final readonly class StructureValidator
 
             if ((InlineTagKind::Paired === $expectedKind) === (UnitTextTokenKind::Void === $token->kind)) {
                 $wrongKind = InlineTagKind::Paired === $expectedKind ? InlineTagKind::Void : InlineTagKind::Paired;
-                $violations = $this->reportOnce($violations, $reported, ViolationType::WrongTagForm, $number, \sprintf('Write tag %d as %s, not as %s.', $number, $this->form($number, $expectedKind), $this->form($number, $wrongKind)));
+                $this->reportOnce($violations, $reported, ViolationType::WrongTagForm, $number, \sprintf('Write tag %d as %s, not as %s.', $number, $this->form($number, $expectedKind), $this->form($number, $wrongKind)));
 
                 continue;
             }
@@ -122,7 +122,7 @@ final readonly class StructureValidator
                 $overlapping = $nesting->close($number);
 
                 if (null === $overlapping) {
-                    $violations = $this->reportOnce($violations, $reported, ViolationType::UnexpectedClosingTag, $number, \sprintf('Remove </g%1$d>: it has no matching <g%1$d>.', $number));
+                    $this->reportOnce($violations, $reported, ViolationType::UnexpectedClosingTag, $number, \sprintf('Remove </g%1$d>: it has no matching <g%1$d>.', $number));
                 } elseif ([] !== $overlapping) {
                     $violations[] = new Violation(ViolationType::ImproperNesting, \sprintf(
                         'Close %s before </g%d>: tags must not overlap.',
@@ -142,7 +142,7 @@ final readonly class StructureValidator
         }
 
         foreach ($nesting->unclosed() as $number) {
-            $violations = $this->reportOnce($violations, $reported, ViolationType::UnclosedTag, $number, \sprintf('Close <g%1$d> with </g%1$d>.', $number));
+            $this->reportOnce($violations, $reported, ViolationType::UnclosedTag, $number, \sprintf('Close <g%1$d> with </g%1$d>.', $number));
         }
 
         ksort($occurrences);
@@ -163,21 +163,20 @@ final readonly class StructureValidator
     }
 
     /**
+     * Takes the list by reference: passing and returning it copied the whole list for every new violation (#114).
+     *
      * @param list<Violation> $violations
      * @param array<string, array<int, true>> $reported violation type name → tag numbers already reported
      *
+     * @param-out list<Violation> $violations
      * @param-out array<string, array<int, true>> $reported
-     *
-     * @return list<Violation>
      */
-    private function reportOnce(array $violations, array &$reported, ViolationType $type, int $number, string $message): array
+    private function reportOnce(array &$violations, array &$reported, ViolationType $type, int $number, string $message): void
     {
         if (!isset($reported[$type->name][$number])) {
             $violations[] = new Violation($type, $message);
             $reported[$type->name][$number] = true;
         }
-
-        return $violations;
     }
 
     /**
@@ -186,18 +185,15 @@ final readonly class StructureValidator
      * @param list<Violation> $violations
      * @param array<string, true> $reported raw markup already reported
      *
+     * @param-out list<Violation> $violations
      * @param-out array<string, true> $reported
-     *
-     * @return list<Violation>
      */
-    private function rawMarkupOnce(array $violations, array &$reported, UnitTextToken $token): array
+    private function rawMarkupOnce(array &$violations, array &$reported, UnitTextToken $token): void
     {
         if (!isset($reported[$token->text])) {
             $violations[] = $this->rawMarkup($token);
             $reported[$token->text] = true;
         }
-
-        return $violations;
     }
 
     private function rawMarkup(UnitTextToken $token): Violation
